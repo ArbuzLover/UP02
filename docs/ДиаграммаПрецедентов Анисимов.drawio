@@ -1,0 +1,105 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Страница-1" id="d2NGifXOpvq-De_XLdPg">
+    <mxGraphModel dx="1559" dy="1040" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n_start" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;" value="Начало" vertex="1">
+          <mxGeometry height="50" width="220" x="140" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="n_input" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#ffffff;strokeColor=#000000;" value="Задание ДЭ, макеты,&lt;br&gt;файлы импорта данных" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="n_analysis" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Анализ предметной области&lt;br&gt;ООО «СтройМатериалы» и ТЗ" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="n_db_design" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Проектирование схемы БД&lt;br&gt;StroyShopikDb" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="n_db_load" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Создание БД StroyShopikDb&lt;br&gt;и импорт начальных данных" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="n_db_check" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Данные загружены&lt;br&gt;без ошибок?" vertex="1">
+          <mxGeometry height="80" width="220" x="140" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="n_db_fix" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Скорректировать скрипт&lt;br&gt;schema.sql и данные" vertex="1">
+          <mxGeometry height="60" width="210" x="430" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="n_ui" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Подготовка ресурсов,&lt;br&gt;иконок и стилей WPF" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="n_dev" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Разработка модулей&lt;br&gt;приложения StroyShopik" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="n_test" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Отладка и проверка&lt;br&gt;по тестовым сценариям" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="765" as="geometry" />
+        </mxCell>
+        <mxCell id="n_err_check" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Обнаружены&lt;br&gt;ошибки?" vertex="1">
+          <mxGeometry height="80" width="220" x="140" y="855" as="geometry" />
+        </mxCell>
+        <mxCell id="n_code_fix" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Исправить код и запросы&lt;br&gt;к базе данных" vertex="1">
+          <mxGeometry height="60" width="210" x="430" y="865" as="geometry" />
+        </mxCell>
+        <mxCell id="n_docs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" value="Резервная копия user3.bak,&lt;br&gt;отчёт и документация" vertex="1">
+          <mxGeometry height="60" width="240" x="130" y="970" as="geometry" />
+        </mxCell>
+        <mxCell id="n_end" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;" value="Конец" vertex="1">
+          <mxGeometry height="50" width="220" x="140" y="1060" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" edge="1" parent="1" source="n_start" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_input">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" edge="1" parent="1" source="n_input" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_analysis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" edge="1" parent="1" source="n_analysis" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_db_design">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" edge="1" parent="1" source="n_db_design" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_db_load">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f5" edge="1" parent="1" source="n_db_load" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_db_check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f6" edge="1" parent="1" source="n_db_check" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_db_fix" value="Нет">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7" edge="1" parent="1" source="n_db_fix" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n_db_load">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="535" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f8" edge="1" parent="1" source="n_db_check" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_ui" value="Да">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f9" edge="1" parent="1" source="n_ui" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_dev">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f10" edge="1" parent="1" source="n_dev" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_test">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f11" edge="1" parent="1" source="n_test" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_err_check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f12" edge="1" parent="1" source="n_err_check" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_code_fix" value="Да">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f13" edge="1" parent="1" source="n_code_fix" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n_test">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="535" y="795" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f14" edge="1" parent="1" source="n_err_check" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_docs" value="Нет">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f15" edge="1" parent="1" source="n_docs" style="endArrow=classic;html=1;rounded=0;strokeColor=#000000;" target="n_end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

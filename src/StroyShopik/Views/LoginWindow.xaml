@@ -1,0 +1,42 @@
+<Window x:Class="StroyShopik.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Вход в систему — СтройМатериалы"
+        Height="560" Width="440"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Icon="pack://application:,,,/Images/app.ico"
+        Style="{StaticResource WindowStyle}">
+    <Grid Margin="32">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Логотип не искажается: Stretch="Uniform" -->
+        <Image Grid.Row="0" Source="pack://application:,,,/Images/logo.png" Height="110"
+               Stretch="Uniform" Margin="0,0,0,12" />
+        <TextBlock Grid.Row="1" Text="ООО «СтройМатериалы»" FontSize="22" FontWeight="Bold"
+                   HorizontalAlignment="Center" />
+        <TextBlock Grid.Row="2" Text="Вход в информационную систему" HorizontalAlignment="Center"
+                   Margin="0,4,0,22" />
+
+        <TextBlock Grid.Row="3" Text="Логин" />
+        <TextBox Grid.Row="4" x:Name="LoginTextBox" Margin="0,4,0,12" />
+
+        <TextBlock Grid.Row="5" Text="Пароль" />
+        <PasswordBox Grid.Row="6" x:Name="PasswordBox" Margin="0,4,0,20" />
+
+        <StackPanel Grid.Row="7">
+            <Button x:Name="LoginButton" Content="Войти" Style="{StaticResource AccentButton}"
+                    IsDefault="True" Margin="0,0,0,10" Click="LoginButtonClick" />
+            <Button x:Name="GuestButton" Content="Войти как гость" Margin="0" Click="GuestButtonClick" />
+        </StackPanel>
+    </Grid>
+</Window>
