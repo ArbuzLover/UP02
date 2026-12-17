@@ -1,308 +1,227 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Microsoft.Data.SqlClient;
 using Microsoft.Win32;
-using ToyShopik.Data;
-using ToyShopik.Models;
-using ToyShopik.Services;
 
 namespace ToyShopik.Views;
 
-/// <summary>Форма добавления и редактирования товара (доступна только администратору).</summary>
 public partial class ProductEditWindow : Window
 {
-    /// <summary>
-    /// Редактируемый товар (или пустой объект при добавлении).
-    /// </summary>
-    private readonly Product editedProduct;
-    /// <summary>
-    /// Признак добавления нового товара.
-    /// </summary>
-    private readonly bool isNewProduct;
-    /// <summary>
-    /// Путь к выбранному, но ещё не сохранённому изображению.
-    /// </summary>
-    private string chosenImagePath;
+    private sealed record LookupEntry(int Id, string Name);
 
-    /// <summary>
-    /// true, пока открыто окно редактирования: второе окно открыть нельзя.
-    /// </summary>
-    public static bool IsOpen { get; private set; }
+    private readonly int? _productId;
+    private string? _photoFileName;
+    private string? _selectedSourceFile;
 
-    /// <summary>
-    /// Создаёт окно и подготавливает его к работе.
-    /// </summary>
-    /// <param name="product">Редактируемый товар или null — для добавления нового.</param>
-    public ProductEditWindow(Product product)
+    public ProductEditWindow(int? productId = null)
     {
         InitializeComponent();
-        IsOpen = true;
-        Closed += (sender, args) => IsOpen = false;
-
-        isNewProduct = product == null;
-        editedProduct = product ?? new Product();
-        HeaderTextBlock.Text = isNewProduct ? "Добавление товара" : "Редактирование товара";
-        Title = (isNewProduct ? "Добавление товара" : "Редактирование товара") + " — МирИгрушек";
-
+        _productId = productId;
         LoadLookups();
-        FillForm();
+        if (_productId.HasValue)
+        {
+            TitleText.Text = "Редактирование товара";
+            IdLabel.Visibility = Visibility.Visible;
+            IdBox.Visibility = Visibility.Visible;
+            LoadProduct(_productId.Value);
+        }
+        else
+        {
+            LoadPreview(null);
+        }
     }
 
-    /// <summary>
-    /// Заполняет выпадающие списки из справочников БД.
-    /// </summary>
     private void LoadLookups()
     {
-        try
-        {
-            CategoryComboBox.ItemsSource = Database.GetCategories();
-            SupplierComboBox.ItemsSource = Database.GetSuppliers();
-            UnitComboBox.ItemsSource = Database.GetUnits().Select(unit => unit.Name).ToList();
-        }
-        catch (Exception exception)
-        {
-            Dialogs.DatabaseError(exception);
-        }
+        CategoryComboBox.ItemsSource = QueryLookup("SELECT CategoryId, CategoryName FROM dbo.Categories ORDER BY CategoryName");
+        ManufacturerComboBox.ItemsSource = QueryLookup("SELECT ManufacturerId, ManufacturerName FROM dbo.Manufacturers ORDER BY ManufacturerName");
+        SupplierComboBox.ItemsSource = QueryLookup("SELECT SupplierId, SupplierName FROM dbo.Suppliers ORDER BY SupplierName");
+        UnitComboBox.ItemsSource = QueryLookup("SELECT UnitId, UnitName FROM dbo.Units ORDER BY UnitName");
     }
 
-    /// <summary>
-    /// Загружает значения товара в поля формы.
-    /// </summary>
-    private void FillForm()
+    private static List<LookupEntry> QueryLookup(string sql)
     {
-        if (isNewProduct)
+        var list = new List<LookupEntry>();
+        using var conn = new SqlConnection(AppConfig.ConnectionString);
+        conn.Open();
+        using var cmd = new SqlCommand(sql, conn);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            list.Add(new LookupEntry(reader.GetInt32(0), reader.GetString(1)));
+        return list;
+    }
+
+    private void LoadProduct(int id)
+    {
+        using var conn = new SqlConnection(AppConfig.ConnectionString);
+        conn.Open();
+        using var cmd = new SqlCommand(
+            "SELECT ProductId, Article, Name, UnitId, Price, SupplierId, ManufacturerId, CategoryId, DiscountPercent, StockQuantity, Description, PhotoPath FROM dbo.Products WHERE ProductId = @id",
+            conn);
+        cmd.Parameters.AddWithValue("@id", id);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return;
+
+        IdBox.Text = r.GetInt32(0).ToString();
+        ArticleBox.Text = r.GetString(1);
+        NameBox.Text = r.GetString(2);
+        UnitComboBox.SelectedValue = r.GetInt32(3);
+        PriceBox.Text = r.GetDecimal(4).ToString("0.##", CultureInfo.CurrentCulture);
+        SupplierComboBox.SelectedValue = r.GetInt32(5);
+        ManufacturerComboBox.SelectedValue = r.GetInt32(6);
+        CategoryComboBox.SelectedValue = r.GetInt32(7);
+        DiscountBox.Text = r.GetDecimal(8).ToString("0.##", CultureInfo.CurrentCulture);
+        StockBox.Text = r.GetInt32(9).ToString();
+        DescriptionBox.Text = r.IsDBNull(10) ? "" : r.GetString(10);
+        _photoFileName = r.IsDBNull(11) ? null : r.GetString(11);
+        LoadPreview(_photoFileName);
+    }
+
+    private void LoadPreview(string? photoPath)
+    {
+        var baseDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images");
+        var candidate = string.IsNullOrWhiteSpace(photoPath)
+            ? Path.Combine(baseDir, "picture.png")
+            : Path.Combine(baseDir, "Products", Path.GetFileName(photoPath));
+        if (!File.Exists(candidate))
+            candidate = Path.Combine(baseDir, "picture.png");
+        if (!File.Exists(candidate)) return;
+
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.UriSource = new Uri(candidate);
+        bmp.EndInit();
+        PreviewImage.Source = bmp;
+    }
+
+    private void ChoosePhoto_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Изображения|*.png;*.jpg;*.jpeg;*.bmp" };
+        if (dlg.ShowDialog(this) != true) return;
+
+        _selectedSourceFile = dlg.FileName;
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.UriSource = new Uri(_selectedSourceFile);
+        bmp.EndInit();
+        PreviewImage.Source = bmp;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(ArticleBox.Text) ||
+            string.IsNullOrWhiteSpace(NameBox.Text) ||
+            CategoryComboBox.SelectedValue is not int categoryId ||
+            ManufacturerComboBox.SelectedValue is not int manufacturerId ||
+            SupplierComboBox.SelectedValue is not int supplierId ||
+            UnitComboBox.SelectedValue is not int unitId)
         {
-            // ID при добавлении не показывается: его назначает БД
-            IdLabel.Visibility = Visibility.Collapsed;
-            IdTextBox.Visibility = Visibility.Collapsed;
-            PhotoImage.Source = ImageService.LoadPlaceholder();
-            PriceTextBox.Text = "0";
-            StockTextBox.Text = "0";
-            DiscountTextBox.Text = "0";
+            MessageBox.Show(this, "Заполните все обязательные поля и выберите значения из списков.", "Проверка полей", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        IdTextBox.Text = editedProduct.ProductId.ToString();
-        ArticleTextBox.Text = editedProduct.Article;
-        NameTextBox.Text = editedProduct.Name;
-        DescriptionTextBox.Text = editedProduct.Description;
-        PriceTextBox.Text = editedProduct.Price.ToString("0.##", CultureInfo.CurrentCulture);
-        StockTextBox.Text = editedProduct.StockQuantity.ToString();
-        DiscountTextBox.Text = editedProduct.DiscountPercent.ToString("0.##", CultureInfo.CurrentCulture);
-        UnitComboBox.Text = editedProduct.UnitName;
-        PhotoImage.Source = ImageService.LoadProductImage(editedProduct.PhotoPath);
-
-        CategoryComboBox.SelectedItem = (CategoryComboBox.ItemsSource as List<LookupItem>)
-            ?.FirstOrDefault(item => item.Id == editedProduct.CategoryId);
-        ManufacturerTextBox.Text = editedProduct.ManufacturerName;
-        SupplierComboBox.SelectedItem = (SupplierComboBox.ItemsSource as List<LookupItem>)
-            ?.FirstOrDefault(item => item.Id == editedProduct.SupplierId);
-    }
-
-    /// <summary>
-    /// Выбирает файл фото и показывает его в предпросмотре.
-    /// </summary>
-    /// <param name="sender">Источник события.</param>
-    /// <param name="e">Данные события.</param>
-    private void ChoosePhotoButtonClick(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFileDialog
+        if (!TryParseDecimal(PriceBox.Text, out var price) || price < 0 ||
+            !int.TryParse(StockBox.Text.Trim(), out var stock) || stock < 0 ||
+            !TryParseDecimal(DiscountBox.Text, out var discount) || discount < 0 || discount > 100)
         {
-            Title = "Выбор фотографии товара",
-            Filter = "Изображения (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp"
-        };
-
-        if (dialog.ShowDialog(this) != true)
-        {
+            MessageBox.Show(this, "Проверьте цену (>= 0), количество (>= 0) и скидку (0–100).", "Проверка полей", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
+        var finalPhoto = SavePhotoIfChanged();
+        using var conn = new SqlConnection(AppConfig.ConnectionString);
+        conn.Open();
+
+        var sql = _productId.HasValue
+            ? """
+              UPDATE dbo.Products
+              SET Article = @a, Name = @n, UnitId = @u, Price = @p, SupplierId = @s,
+                  ManufacturerId = @m, CategoryId = @c, DiscountPercent = @d,
+                  StockQuantity = @q, Description = @desc, PhotoPath = @photo
+              WHERE ProductId = @id
+              """
+            : """
+              INSERT INTO dbo.Products
+                  (Article, Name, UnitId, Price, SupplierId, ManufacturerId, CategoryId, DiscountPercent, StockQuantity, Description, PhotoPath)
+              VALUES
+                  (@a, @n, @u, @p, @s, @m, @c, @d, @q, @desc, @photo)
+              """;
+
+        using var cmd = new SqlCommand(sql, conn);
+        if (_productId.HasValue) cmd.Parameters.AddWithValue("@id", _productId.Value);
+        cmd.Parameters.AddWithValue("@a", ArticleBox.Text.Trim());
+        cmd.Parameters.AddWithValue("@n", NameBox.Text.Trim());
+        cmd.Parameters.AddWithValue("@u", unitId);
+        cmd.Parameters.AddWithValue("@p", Math.Round(price, 2));
+        cmd.Parameters.AddWithValue("@s", supplierId);
+        cmd.Parameters.AddWithValue("@m", manufacturerId);
+        cmd.Parameters.AddWithValue("@c", categoryId);
+        cmd.Parameters.AddWithValue("@d", Math.Round(discount, 2));
+        cmd.Parameters.AddWithValue("@q", stock);
+        cmd.Parameters.AddWithValue("@desc", string.IsNullOrWhiteSpace(DescriptionBox.Text) ? DBNull.Value : DescriptionBox.Text.Trim());
+        cmd.Parameters.AddWithValue("@photo", string.IsNullOrWhiteSpace(finalPhoto) ? DBNull.Value : finalPhoto);
+
         try
         {
-            // Проверяем, что файл действительно открывается как изображение; в папку он сохранится при сохранении товара
-            PhotoImage.Source = ImageService.LoadFromFile(dialog.FileName);
-            chosenImagePath = dialog.FileName;
+            cmd.ExecuteNonQuery();
+            DialogResult = true;
+            Close();
         }
-        catch (Exception exception)
+        catch (SqlException ex)
         {
-            DebugLog.Error("Выбор фото", exception);
-            Dialogs.Error("Не удалось открыть выбранный файл как изображение. Выберите файл форматов JPG, PNG или BMP.",
-                "Ошибка загрузки изображения");
+            MessageBox.Show(this, ex.Message, "Ошибка базы данных", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
-    /// <summary>
-    /// Разбирает десятичное число; допускает запятую и точку как разделитель.
-    /// </summary>
-    /// <param name="text">Исходный текст.</param>
-    /// <param name="value">Значение.</param>
-    /// <returns>true, если текст успешно разобран.</returns>
-    private static bool TryParseDecimal(string text, out decimal value)
+    private string? SavePhotoIfChanged()
     {
-        string normalized = (text ?? string.Empty).Trim().Replace(',', '.');
+        if (string.IsNullOrWhiteSpace(_selectedSourceFile)) return _photoFileName;
+
+        var productsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "Products");
+        Directory.CreateDirectory(productsDir);
+        var fileName = $"{Guid.NewGuid():N}.png";
+        var targetPath = Path.Combine(productsDir, fileName);
+
+        var src = new BitmapImage();
+        src.BeginInit();
+        src.CacheOption = BitmapCacheOption.OnLoad;
+        src.UriSource = new Uri(_selectedSourceFile);
+        src.EndInit();
+
+        var scale = Math.Min(1.0, Math.Min(300.0 / src.PixelWidth, 200.0 / src.PixelHeight));
+        BitmapSource output = scale < 1.0
+            ? new TransformedBitmap(src, new System.Windows.Media.ScaleTransform(scale, scale))
+            : src;
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(output));
+        using (var fs = File.Create(targetPath))
+            encoder.Save(fs);
+
+        if (!string.IsNullOrWhiteSpace(_photoFileName))
+        {
+            var oldPath = Path.Combine(productsDir, Path.GetFileName(_photoFileName));
+            if (File.Exists(oldPath)) File.Delete(oldPath);
+        }
+
+        return fileName;
+    }
+
+    private static bool TryParseDecimal(string raw, out decimal value)
+    {
+        var normalized = raw.Trim().Replace(',', '.');
         return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
     }
 
-    /// <summary>
-    /// Проверяет форму. Возвращает список всех найденных ошибок (пустой — данные верны).
-    /// </summary>
-    /// <param name="price">Разобранная цена.</param>
-    /// <param name="stock">Разобранное количество на складе.</param>
-    /// <param name="discount">Разобранная скидка, %.</param>
-    /// <returns>Список ошибок ввода; пустой, если данные корректны.</returns>
-    private List<string> Validate(out decimal price, out int stock, out decimal discount)
-    {
-        var errors = new List<string>();
-        price = 0;
-        stock = 0;
-        discount = 0;
-
-        if (string.IsNullOrWhiteSpace(ArticleTextBox.Text))
-        {
-            errors.Add("Укажите артикул товара.");
-        }
-
-        if (string.IsNullOrWhiteSpace(NameTextBox.Text))
-        {
-            errors.Add("Укажите наименование товара.");
-        }
-
-        if (CategoryComboBox.SelectedItem == null)
-        {
-            errors.Add("Выберите категорию товара из списка.");
-        }
-
-        if (string.IsNullOrWhiteSpace(ManufacturerTextBox.Text))
-        {
-            errors.Add("Укажите производителя.");
-        }
-
-        if (SupplierComboBox.SelectedItem == null)
-        {
-            errors.Add("Выберите поставщика из списка.");
-        }
-
-        if (string.IsNullOrWhiteSpace(UnitComboBox.Text))
-        {
-            errors.Add("Укажите единицу измерения (например, «шт.»).");
-        }
-
-        if (!TryParseDecimal(PriceTextBox.Text, out price))
-        {
-            errors.Add("Цена должна быть числом (например, 199,90).");
-        }
-        else if (price < 0)
-        {
-            errors.Add("Цена не может быть отрицательной.");
-        }
-        else if (Math.Round(price, 2) != price)
-        {
-            errors.Add("В цене допускается не более двух знаков после запятой (сотые доли).");
-        }
-        else if (price > 99999999.99m)
-        {
-            errors.Add("Цена слишком велика: максимум 99 999 999,99.");
-        }
-
-        if (!int.TryParse(StockTextBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out stock))
-        {
-            errors.Add("Количество на складе должно быть целым числом.");
-        }
-        else if (stock < 0)
-        {
-            errors.Add("Количество на складе не может быть отрицательным.");
-        }
-
-        if (!TryParseDecimal(DiscountTextBox.Text, out discount))
-        {
-            errors.Add("Скидка должна быть числом от 0 до 100.");
-        }
-        else if (discount < 0 || discount > 100)
-        {
-            errors.Add("Скидка должна находиться в диапазоне от 0 до 100 процентов.");
-        }
-        else if (Math.Round(discount, 2) != discount)
-        {
-            errors.Add("В скидке допускается не более двух знаков после запятой.");
-        }
-
-        return errors;
-    }
-
-    /// <summary>
-    /// Проверяет данные формы и сохраняет товар, при необходимости заменяя фото.
-    /// </summary>
-    /// <param name="sender">Источник события.</param>
-    /// <param name="e">Данные события.</param>
-    private void SaveButtonClick(object sender, RoutedEventArgs e)
-    {
-        List<string> errors = Validate(out decimal price, out int stock, out decimal discount);
-        if (errors.Count > 0)
-        {
-            Dialogs.Error("Данные не сохранены. Исправьте ошибки и повторите сохранение:\n\n• "
-                + string.Join("\n• ", errors), "Ошибка ввода данных");
-            return;
-        }
-
-        string newImagePath = null;
-        try
-        {
-            var product = new Product
-            {
-                ProductId = isNewProduct ? 0 : editedProduct.ProductId,
-                Article = ArticleTextBox.Text.Trim(),
-                Name = NameTextBox.Text.Trim(),
-                Description = string.IsNullOrWhiteSpace(DescriptionTextBox.Text) ? null : DescriptionTextBox.Text.Trim(),
-                CategoryId = ((LookupItem)CategoryComboBox.SelectedItem).Id,
-                ManufacturerId = Database.GetOrCreateManufacturer(ManufacturerTextBox.Text.Trim()),
-                SupplierId = ((LookupItem)SupplierComboBox.SelectedItem).Id,
-                UnitId = Database.GetOrCreateUnit(UnitComboBox.Text.Trim()),
-                Price = price,
-                StockQuantity = stock,
-                DiscountPercent = discount,
-                PhotoPath = editedProduct.PhotoPath
-            };
-
-            // Новое изображение сохраняется в папку приложения (с уменьшением до 300×200)
-            if (chosenImagePath != null)
-            {
-                newImagePath = ImageService.SaveProductImage(chosenImagePath);
-                product.PhotoPath = newImagePath;
-            }
-
-            Database.SaveProduct(product);
-
-            // При замене фото старый файл удаляется из папки
-            if (newImagePath != null && !string.IsNullOrEmpty(editedProduct.PhotoPath))
-            {
-                ImageService.DeleteProductImage(editedProduct.PhotoPath);
-            }
-
-            DebugLog.Info(isNewProduct ? $"Добавлен товар {product.Article}" : $"Изменён товар {product.Article}");
-            DialogResult = true;
-        }
-        catch (SqlException exception) when (exception.Number == 2627 || exception.Number == 2601)
-        {
-            ImageService.DeleteProductImage(newImagePath);
-            Dialogs.Error($"Товар с артикулом «{ArticleTextBox.Text.Trim()}» уже существует. Укажите другой артикул.",
-                "Повторяющийся артикул");
-        }
-        catch (Exception exception)
-        {
-            // Если запись в БД не удалась, не оставляем в папке лишний файл изображения
-            ImageService.DeleteProductImage(newImagePath);
-            Dialogs.DatabaseError(exception);
-        }
-    }
-
-    /// <summary>
-    /// Закрывает форму без сохранения.
-    /// </summary>
-    /// <param name="sender">Источник события.</param>
-    /// <param name="e">Данные события.</param>
-    private void BackButtonClick(object sender, RoutedEventArgs e)
+    private void Cancel_Click(object sender, RoutedEventArgs e)
     {
         DialogResult = false;
+        Close();
     }
 }
