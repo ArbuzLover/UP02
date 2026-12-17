@@ -1,0 +1,145 @@
+<Window x:Class="VeloShopik.Views.ProductListWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Список товаров — ВелосипедДрайв"
+        Height="760" Width="1100" MinHeight="520" MinWidth="900"
+        WindowStartupLocation="CenterScreen"
+        Icon="pack://application:,,,/Images/app.ico"
+        Style="{StaticResource WindowStyle}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок: логотип слева, ФИО пользователя и выход справа -->
+        <Border Grid.Row="0" Style="{StaticResource HeaderBar}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="White" CornerRadius="4" Padding="4">
+                    <Image Source="pack://application:,,,/Images/logo.png" Height="44" Stretch="Uniform" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="ООО «ВелосипедДрайв» — товары" Style="{StaticResource HeaderText}"
+                           FontSize="20" FontWeight="Bold" Margin="14,0,0,0" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <TextBlock x:Name="UserNameTextBlock" Style="{StaticResource HeaderText}"
+                               FontSize="15" FontWeight="SemiBold" Margin="0,0,12,0" />
+                    <Button x:Name="LogoutButton" Content="Выйти" Click="LogoutButtonClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Панель поиска, сортировки, фильтрации (менеджер и администратор) -->
+        <Border x:Name="ToolbarPanel" Grid.Row="1" Padding="12,10" BorderBrush="{StaticResource SecondaryBackgroundBrush}"
+                BorderThickness="0,0,0,2">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button x:Name="OrdersButton" Content="Заказы" Click="OrdersButtonClick" />
+                    <Button x:Name="AddProductButton" Content="Добавить товар" Style="{StaticResource AccentButton}"
+                            Click="AddProductButtonClick" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="Поиск" Margin="0,0,0,3" />
+                        <TextBox x:Name="SearchTextBox" Width="260" TextChanged="SearchTextBoxTextChanged"
+                                 ToolTip="Поиск по названию, описанию, категории, производителю, поставщику, артикулу" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="Сортировка" Margin="0,0,0,3" />
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="SortFieldComboBox" Width="190" SelectionChanged="SortOrFilterChanged" />
+                            <ComboBox x:Name="SortDirectionComboBox" Width="150" Margin="6,0,0,0"
+                                      SelectionChanged="SortOrFilterChanged" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Фильтр по размеру скидки" Margin="0,0,0,3" />
+                        <ComboBox x:Name="FilterComboBox" Width="190" SelectionChanged="SortOrFilterChanged" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Список товаров -->
+        <Grid Grid.Row="2">
+            <ListBox x:Name="ProductsListBox" Margin="12" BorderThickness="0" Background="Transparent"
+                     ItemContainerStyle="{StaticResource PlainListBoxItem}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     PreviewMouseLeftButtonUp="ProductsListBoxPreviewMouseLeftButtonUp">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <!-- Фон строки задаётся свойством RowBrush (скидка, остаток) -->
+                        <Border BorderBrush="Black" BorderThickness="2" Background="{Binding RowBrush}"
+                                Margin="0,0,0,10" Padding="6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="170" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" BorderBrush="Black" BorderThickness="2" Background="White"
+                                        Margin="0,0,8,0">
+                                    <Image Source="{Binding PhotoImage}" Stretch="Uniform" Height="140" Margin="4" />
+                                </Border>
+
+                                <Border Grid.Column="1" BorderBrush="Gray" BorderThickness="1" Background="White"
+                                        Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding TitleLine}" FontWeight="Bold" FontSize="16"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DescriptionLine}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding ManufacturerLine}" />
+                                        <TextBlock Text="{Binding SupplierLine}" />
+                                        <!-- Есть скидка: старая цена красная и зачёркнута, рядом итоговая чёрная -->
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding HasDiscount, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Цена: " />
+                                            <TextBlock Text="{Binding PriceText}" Foreground="Red"
+                                                       TextDecorations="Strikethrough" />
+                                            <TextBlock Text="{Binding FinalPriceText}" Foreground="Black"
+                                                       FontWeight="Bold" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding HasNoDiscount, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Цена: " />
+                                            <TextBlock Text="{Binding PriceText}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding UnitLine}" />
+                                        <TextBlock Text="{Binding StockLine}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" BorderBrush="Black" BorderThickness="2" Background="White"
+                                        Margin="8,0,0,0">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="Действующая скидка" TextAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DiscountText}" FontSize="24" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                        <Button Content="Удалить" Margin="0,10,0,0"
+                                                Visibility="{Binding ShowDeleteButton, Converter={StaticResource BoolToVisibility}}"
+                                                Click="DeleteProductButtonClick" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock x:Name="EmptyTextBlock" Text="Товары не найдены. Измените параметры поиска или фильтра."
+                       HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
+                       Foreground="Gray" Visibility="Collapsed" />
+        </Grid>
+
+        <Border Grid.Row="3" Style="{StaticResource HeaderBar}" Padding="12,5">
+            <TextBlock x:Name="CountTextBlock" Style="{StaticResource HeaderText}" />
+        </Border>
+    </Grid>
+</Window>

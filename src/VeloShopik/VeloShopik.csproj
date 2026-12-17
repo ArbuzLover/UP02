@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RootNamespace>VeloShopik</RootNamespace>
+    <AssemblyName>VeloShopik</AssemblyName>
+    <ApplicationIcon>..\..\images\app.ico</ApplicationIcon>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+  </ItemGroup>
+
+  <!-- Ресурсы оформления: логотип, иконка и картинка-заглушка встроены в приложение -->
+  <ItemGroup>
+    <Resource Include="..\..\images\logo.png" Link="Images\logo.png" />
+    <Resource Include="..\..\images\app.ico" Link="Images\app.ico" />
+    <Resource Include="..\..\images\picture.png" Link="Images\picture.png" />
+  </ItemGroup>
+
+  <!-- Фотографии товаров копируются в папку приложения (Images\Products) -->
+  <ItemGroup>
+    <None Include="..\..\images\Products\*.*" Link="Images\Products\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
