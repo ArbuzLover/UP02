@@ -9,7 +9,8 @@ public static class AppConfig
     /// Строка подключения к SQL Server. При необходимости измените имя сервера.
     /// </summary>
     public const string ConnectionString =
-        "Server=(localdb)\\MSSQLLocalDB;Database=VeloShopikDb;Trusted_Connection=True;TrustServerCertificate=True;";
+        "Server=bd-kip.fa.ru;Database=VeloShopikDb;User ID=sa;Password=1qaz!QAZ;Encrypt=True;TrustServerCertificate=True;"
+;
 
     /// <summary>
     /// Скидка, выше которой строка товара подсвечивается (строго больше, %).
