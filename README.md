@@ -14,8 +14,3 @@
 - **Платформа:** .NET 8 (WPF)
 - **База данных:** SQL Server LocalDB (`(localdb)\MSSQLLocalDB`)
 
----
-
-**Автор:** [Анисимов Алексей Николаевич (ArbuzLover)](https://github.com/ArbuzLover)  
-**Вариант:** 3  
-**Год:** 2026
